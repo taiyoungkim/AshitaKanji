@@ -19,7 +19,7 @@
   <nav><a href="../">← Home</a></nav>
 
   <h1>Privacy Policy</h1>
-  <p class="meta">Last updated: 2026-09-29 · Applies to <strong>오니칸 (오니기리 칸지)</strong></p>
+  <p class="meta">Last updated: 2026-12-11 · Applies to <strong>오니칸 (오니기리 칸지)</strong></p>
 
   <h2>Summary</h2>
   <p>오니칸 is a local-first vocabulary learning app.</p>
@@ -27,7 +27,9 @@
     <li>Study progress, review logs, settings, and local statistics stay on your device. We do not operate a learning-data server.</li>
     <li>After a regular study, weakness review, or reading session ends, the app may show a full-screen advertisement served by <strong>Google AdMob</strong>.</li>
     <li>On iOS, the app asks for App Tracking Transparency (ATT) permission so AdMob can serve personalized ads if you allow tracking. If you decline, the app still works and ads can still appear as non-personalized ads.</li>
-    <li>We do not use a first-party analytics or crash-reporting SDK.</li>
+    <li>You can buy a one-time "Remove Ads" purchase. Payment is handled entirely by the App Store or Google Play; we do not receive your payment details.</li>
+    <li>We use <strong>Google Analytics for Firebase</strong> for usage statistics: app opens, which screens are opened, and how many cards a study session planned and finished. It does not receive your word list, meanings, per-card review grades, or FSRS schedule, and it does not collect advertising identifiers. You can turn it off in Settings → 사용 통계 보내기.</li>
+    <li>We do not use a crash-reporting SDK.</li>
     <li>The app may check for Expo Updates (version metadata) when it launches.</li>
   </ul>
 
@@ -40,6 +42,7 @@
     <li>Study session statistics</li>
     <li>App settings, including whether a tutorial was completed</li>
     <li>Ad frequency-cap state (so we do not show ads too often)</li>
+    <li>Whether you bought Remove Ads (so ads stay off while offline)</li>
   </ul>
   <p>This learning data is stored in the app's local SQLite database and local storage. We do not upload it to a server we operate. You can export a JSON backup from Settings; that file leaves the device only if you choose to share or save it.</p>
 
@@ -53,11 +56,20 @@
     <li>Ad interaction and diagnostic information needed to serve and measure ads</li>
   </ul>
   <p>오니칸 does not send your word list, meanings, review grades, or FSRS schedule to AdMob.</p>
-  <p>Ad frequency inside the app is limited: new users get a short grace period, ads appear at most once every two completed sessions, at most three times per day, and not more often than once every ten minutes. If an ad fails to load, study completion is not blocked.</p>
+  <p>Ad frequency inside the app is limited: new users get a short grace period, after that the first completed session of a day can show an ad, later ads appear at most once every two completed sessions, at most three times per day, and not more often than once every ten minutes. If an ad fails to load, study completion is not blocked.</p>
   <p>Google's own policies apply to data AdMob collects. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a>.</p>
 
+  <h2>In-App Purchase (Remove Ads)</h2>
+  <p>Remove Ads is a one-time, non-consumable purchase. When you buy or restore it:</p>
+  <ul>
+    <li>The purchase is processed by <strong>Apple App Store</strong> or <strong>Google Play</strong> under their terms and privacy policies. We never see your card or account details.</li>
+    <li>The app asks the store which purchases your store account owns, and stores a local on/off flag. We do not run a purchase server, and no third-party purchase service is used.</li>
+    <li>With Remove Ads, the app does not initialize AdMob or show the iOS tracking prompt.</li>
+  </ul>
+  <p>You can restore the purchase on a new device from Settings → 구매 복원. Refunds are handled by Apple or Google; a refunded purchase turns ads back on the next time the app checks.</p>
+
   <h2>App Tracking Transparency (iOS)</h2>
-  <p>On iOS 14.5 and later, the app requests tracking permission before initializing the ads SDK. The system prompt uses this purpose:</p>
+  <p>On iOS 14.5 and later, the app requests tracking permission before initializing the ads SDK (skipped if you bought Remove Ads). The system prompt uses this purpose:</p>
   <p><em>맞춤 광고 제공을 위해 추적 권한을 사용합니다.</em></p>
   <ul>
     <li>Allow: AdMob may use the advertising identifier for personalized ads.</li>
@@ -76,15 +88,82 @@
   </ul>
 
   <h2>Analytics and AI</h2>
-  <p>We do not use a first-party analytics SDK or crash reporter in this release.</p>
+  <p>The app uses <strong>Google Analytics for Firebase</strong> (<code>@react-native-firebase/analytics</code>), provided by Google LLC.</p>
+
+  <h3>Usage statistics switch</h3>
+  <p>Settings has a <strong>사용 통계 보내기</strong> (send usage statistics) switch. It is on by default.</p>
+  <ul>
+    <li>When it is on, the app sends the events listed below.</li>
+    <li>When you turn it off, the app stops sending events right away and deletes analytics data still waiting on the device, including unsent events and the Firebase app-instance ID (<code>resetAnalyticsData</code>). Nothing is sent while it stays off.</li>
+    <li>Analytics collection starts only after the app has loaded your settings, so the switch is respected from the first launch.</li>
+  </ul>
+
+  <h3>Events the app sends</h3>
+  <ul>
+    <li><code>app_open</code>: when the app starts, and each time it comes back from the background.</li>
+    <li><code>screen_view</code>: the name of the screen that was opened, as a route pattern such as <code>index</code> or <code>study</code>. For screens about a specific item, only the pattern is sent (for example <code>word/[id]</code>); the actual word or item ID is not.</li>
+    <li><code>study_start</code>: when a study session starts. It includes a session number, the mode (regular study, today's review, weakness review, or scan), and how many cards were planned (new, review, or scan), plus your daily new-card limit and whether the comeback boost was on (regular study only).</li>
+    <li><code>study_complete</code>: when a session is finished. It includes the same session number and mode, how many cards were done, how many times each grading button was pressed in total (for example "again" vs. "got it", or for scan the number of cards in each of the four sorting buckets), and the session length in seconds (<code>duration_sec</code>).</li>
+  </ul>
+  <p>The session number is the app's local session counter or the session start time. It is not linked to your identity.</p>
+
+  <h3>Sent with every event</h3>
+  <ul>
+    <li><code>install_id</code>: a random ID the app creates once on this device to tell installations apart. It is not derived from your device, account, or advertising ID, and it is not included in the JSON backup file you export.</li>
+    <li><code>local_date</code>: your device's local date (YYYY-MM-DD).</li>
+    <li><code>ts</code>: the time of the event.</li>
+    <li><code>app_version</code> and <code>platform</code> (iOS or Android).</li>
+    <li><code>is_internal</code>: whether the event came from a development build.</li>
+  </ul>
+
+  <h3>Collected automatically by Firebase</h3>
+  <p>While the switch is on, the Firebase SDK also records:</p>
+  <ul>
+    <li>Automatic events such as first open, session start, engagement time, and app or OS updates (automatic screen reporting is turned off; screens are reported only as described above)</li>
+    <li>An app-instance ID created by Firebase for this installation</li>
+    <li>Device model, OS version, app version, language, and country or region derived from the IP address</li>
+  </ul>
+
+  <h3>What is not collected</h3>
+  <ul>
+    <li>Your word list, meanings, per-card review grades, FSRS schedule, or backups</li>
+    <li>Advertising identifiers: IDFA, the Android advertising ID, and the Android SSAID are disabled. Analytics data is not used for ad personalization, is not linked to AdMob, and is not used for tracking across other companies' apps or websites.</li>
+  </ul>
+  <p>Purpose: to understand how the study flow is used and where people stop, so we can improve learning and return visits.</p>
+  <p>Retention: analytics events are kept for up to 14 months, then deleted by Google Analytics.</p>
+  <p>Analytics data is processed by Google on servers that may be located outside your country, including the United States. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://firebase.google.com/support/privacy">Firebase Privacy and Security</a>.</p>
+  <p>We do not use a crash reporter in this release.</p>
   <p>The app does not include user-facing AI features. If those are added later, this policy and the store data declarations will be updated first. AI answers can be inaccurate.</p>
 
   <h2>Data Deletion</h2>
   <p>You can remove locally stored learning data by deleting the app from your device. Export a backup from Settings first if you want to keep it.</p>
+  <p>Turning off Settings → 사용 통계 보내기 stops analytics and deletes unsent analytics data and the Firebase app-instance ID on the device. Deleting the app also removes the <code>install_id</code> and the Firebase app-instance ID; a reinstall gets new ones. Events already sent are deleted by Google Analytics after 14 months. To ask us to delete them sooner, email us at the address below.</p>
   <p>Advertising identifiers and ads data held by Google are governed by Google's tools and policies, not by an in-app delete control.</p>
 
   <h2>Children</h2>
   <p>The app is intended for general language learners and is <strong>not directed to children under 13</strong>. If a younger person uses it, a parent or guardian should supervise. Advertising is not child-directed.</p>
+
+  <h2 lang="ko">한국어 안내 (개인정보 처리방침 요약)</h2>
+  <ul lang="ko">
+    <li><strong>수집 항목</strong>:
+      <ul>
+        <li>앱 실행(<code>app_open</code>, 실행·백그라운드에서 돌아올 때마다)</li>
+        <li>화면 조회(<code>screen_view</code>, 화면 경로 패턴만 — 예: <code>word/[id]</code>. 단어 ID 등 실제 값은 보내지 않음)</li>
+        <li>학습 시작·완료(<code>study_start</code>/<code>study_complete</code>): 세션 번호, 학습 종류(오늘의 학습·오늘 복습·약점 복습·스캔), 계획·완료한 카드 수, 버튼별 누른 횟수 합계(스캔은 분류별 개수), 학습 시간(<code>duration_sec</code>)</li>
+        <li>모든 이벤트에 함께: 기기마다 한 번 만드는 무작위 ID(<code>install_id</code>, 내보낸 백업 파일에는 포함되지 않음), 기기 현지 날짜(<code>local_date</code>), 시각(<code>ts</code>), 앱 버전, 플랫폼(iOS/Android), 개발용 빌드 여부(<code>is_internal</code>)</li>
+        <li>Firebase 자동 수집: 첫 실행·세션 시작·이용 시간·업데이트 이벤트, 앱 설치별 인스턴스 ID, 기기 모델·OS·앱 버전·언어·IP 기반 국가/지역</li>
+        <li>광고 식별자(IDFA, 광고 ID, SSAID)는 수집하지 않습니다.</li>
+      </ul>
+    </li>
+    <li><strong>끄는 방법</strong>: 설정 → '사용 통계 보내기'(기본 켜짐). 끄면 즉시 전송을 멈추고, 기기에 남은 미전송 데이터와 Firebase 인스턴스 ID를 삭제합니다.</li>
+    <li><strong>수집하지 않는 것</strong>: 학습한 단어, 뜻, 카드별 채점 결과, 복습(FSRS) 일정, 백업 파일, 광고 식별자. 학습 데이터는 기기에만 저장됩니다.</li>
+    <li><strong>이용 목적</strong>: 학습 흐름과 재방문 경험 개선을 위한 이용 통계 분석. 광고 맞춤화나 다른 회사 앱·웹사이트를 넘나드는 추적에는 쓰지 않습니다.</li>
+    <li><strong>보유 기간</strong>: 수집일로부터 최대 14개월 후 자동 삭제.</li>
+    <li><strong>처리 위탁 및 국외 이전</strong>: Google LLC(미국)에 앱 이용 통계 분석을 위탁하며, 데이터는 앱 사용 중 네트워크를 통해 미국 등 Google 서버로 전송·보관됩니다.</li>
+    <li><strong>광고</strong>: 학습 완료 후 Google AdMob 전면 광고가 표시될 수 있으며, AdMob이 광고 식별자 등을 처리합니다(iOS는 추적 허용 시에만 IDFA 사용). 광고 제거 구매 시 광고 SDK를 실행하지 않습니다.</li>
+    <li><strong>삭제 요청</strong>: '사용 통계 보내기'를 끄면 기기의 미전송 데이터와 Firebase 인스턴스 ID가 삭제됩니다. 앱을 삭제하면 기기 데이터와 <code>install_id</code>가 함께 지워집니다. 이미 전송된 데이터는 14개월 후 자동 삭제되며, 그 전에 삭제를 원하시면 아래 이메일로 요청해 주세요.</li>
+    <li><strong>문의(개인정보 보호책임자)</strong>: datin0214@gmail.com</li>
+  </ul>
 
   <h2>Contact</h2>
   <p>Email: <a href="mailto:datin0214@gmail.com">datin0214@gmail.com</a></p>
